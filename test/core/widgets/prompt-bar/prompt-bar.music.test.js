@@ -11,10 +11,12 @@ describe('Music functionality in the existing prompt bar', () => {
   let binder;
   let originalLana;
   let limits;
+  let workflowOverrides;
 
   before(async () => {
     const { _defaults: defaults } = JSON.parse(await readFile({ path: '../../../../unitylibs/core/workflow/workflow-firefly/target-config.json' }));
     limits = defaults.limits;
+    workflowOverrides = defaults.workflowOverrides;
     setUnityLibs('', 'unity');
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
@@ -63,6 +65,7 @@ describe('Music functionality in the existing prompt bar', () => {
     redesign = false,
     max = limits['music-max-char-limit'],
     models = [],
+    overrides = workflowOverrides,
   } = {}) {
     const author = document.querySelector('.unity');
     author.innerHTML = `<ul>
@@ -93,6 +96,7 @@ describe('Music functionality in the existing prompt bar', () => {
         actionMap,
         limits: { ...limits, 'music-max-char-limit': max },
         verbsWithoutPromptSuggestions: ['vector', 'music'],
+        workflowOverrides: overrides,
       },
     };
     const host = document.querySelector('.hero-marquee');
@@ -296,7 +300,7 @@ describe('Music functionality in the existing prompt bar', () => {
     expect(widget.musicInput.value).to.equal('My edited prompt');
   });
 
-  it('submits untouched shuffled text to text-to-music, not a stale asset or sound override', async () => {
+  it('submits untouched shuffled text as the configured music workflow, not a stale asset or sound override', async () => {
     await createWidget();
     sandbox.stub(binder, 'initAnalytics').resolves();
     sandbox.stub(binder, 'emitGenerateStartAnalytics').returns({});
@@ -313,11 +317,29 @@ describe('Music functionality in the existing prompt bar', () => {
     const payload = JSON.parse(fetch.firstCall.args[1].body);
     expect(payload.query).to.equal(prompt);
     expect(payload.assetId).to.equal(undefined);
-    expect(payload.payload.workflow).to.equal('text-to-music');
+    expect(payload.payload.workflow).to.equal('quick-actions');
+    expect(payload.payload.verb).to.equal('text-to-music');
     expect(payload.payload.action).to.equal('generate');
   });
 
-  it('allows an empty music prompt and submits it to text-to-music without an error', async () => {
+  it('falls back to text-to-music when no workflow override is configured', async () => {
+    await createWidget({ overrides: {} });
+    sandbox.stub(binder, 'initAnalytics').resolves();
+    const analytics = sandbox.stub(binder, 'emitGenerateStartAnalytics').returns({});
+    sandbox.stub(binder, 'logAnalytics');
+    sandbox.stub(binder, 'showErrorToast');
+    sandbox.stub(binder, 'resetDropdown');
+    const fetch = sandbox.stub().resolves({});
+    sandbox.stub(binder, 'getNetworkUtils').resolves({ fetchFromService: fetch });
+    input('Calm piano');
+    await binder.generateContent();
+    const payload = JSON.parse(fetch.firstCall.args[1].body);
+    expect(payload.payload.workflow).to.equal('text-to-music');
+    expect(payload.payload.verb).to.equal(undefined);
+    expect(analytics.firstCall.args[1]).to.equal('text-to-music');
+  });
+
+  it('allows an empty music prompt and submits it without an error', async () => {
     await createWidget();
     sandbox.stub(binder, 'initAnalytics').resolves();
     sandbox.stub(binder, 'emitGenerateStartAnalytics').returns({});
@@ -332,7 +354,7 @@ describe('Music functionality in the existing prompt bar', () => {
     expect(toast.called).to.be.false;
     const payload = JSON.parse(fetch.firstCall.args[1].body);
     expect(payload.query).to.equal('');
-    expect(payload.payload.workflow).to.equal('text-to-music');
+    expect(payload.payload.workflow).to.equal('quick-actions');
   });
 
   it('validates the displayed raw character count', async () => {

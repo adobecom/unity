@@ -12,6 +12,9 @@
     },
     "extendedWidgets": ["prompt-bar-style", "prompt-bar-audio"],
     "verbsWithoutPromptSuggestions": ["vector", "music"],
+    "workflowOverrides": {
+      "music": { "workflow": "quick-actions", "verb": "text-to-music" }
+    },
     "actionMap": {
       ".inp-field": { "actionType": "autocomplete" },
       ".gen-btn": { "actionType": "generate" },

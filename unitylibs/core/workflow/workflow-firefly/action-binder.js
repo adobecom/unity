@@ -411,12 +411,15 @@ export default class ActionBinder {
     try {
       const modelId = this.getSelectedModelId();
       const modelVersion = this.getSelectedModelVersion();
+      const workflowOverride = this.workflowCfg.targetCfg?.workflowOverrides?.[currentVerb] || {};
+      const payloadVerb = workflowOverride.verb
+        || (operationVerb && selectedVerbType !== 'text-to-video' ? operationVerb : undefined);
       const payload = {
         targetProduct: this.workflowCfg.productName,
         additionalQueryParams: queryParams,
         payload: {
-          workflow: selectedVerbType,
-          ...(operationVerb && selectedVerbType !== 'text-to-video' ? { verb: operationVerb } : {}),
+          workflow: workflowOverride.workflow || selectedVerbType,
+          ...(payloadVerb ? { verb: payloadVerb } : {}),
           ...(modelId ? { modelId } : {}),
           ...(modelVersion ? { modelVersion } : {}),
           ...(stylePayload ? { style: stylePayload } : {}),
