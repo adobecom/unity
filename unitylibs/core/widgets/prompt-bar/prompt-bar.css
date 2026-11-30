@@ -849,7 +849,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: var(--type-body-s-size);
+  font-size: var(--type-body-xs-size);
   color: #292929;
   font-weight: 400;
   line-height: var(--type-body-s-lh);
@@ -870,7 +870,7 @@
   width: 20px;
   height: 20px;
   padding-right: var(--spacing-xxs);
-  margin-top: 3px;
+  margin-top: 2px;
   filter: brightness(0) invert(86%);
 }
 
