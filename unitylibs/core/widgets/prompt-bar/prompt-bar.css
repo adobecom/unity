@@ -371,6 +371,10 @@
   }
 }
 
+.unity-enabled .ex-unity-widget > .autocomplete:not(.pb-redesign) {
+  container: unity-prompt-bar / inline-size;
+}
+
 .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete {
   position: relative;
   box-shadow: none;
@@ -2645,6 +2649,24 @@
 
   .unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) .action-container:has(.verb-toggle) .verbs-container {
     display: none;
+  }
+}
+
+@container unity-prompt-bar (width < 500px) {
+  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .inp-fieldset {
+    column-gap: 0;
+  }
+
+  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .verb-toggle,
+  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .selected-verb .selected-verb-text,
+  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .selected-model .model-name,
+  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .shuffle-btn:has(img) .shuffle-txt,
+  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .act-wrap .gen-btn .btn-txt {
+    display: none;
+  }
+
+  .unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) .action-container:has(.verb-toggle) .verbs-container {
+    display: flex;
   }
 }
 

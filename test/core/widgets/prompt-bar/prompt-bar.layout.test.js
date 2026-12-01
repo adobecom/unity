@@ -62,6 +62,36 @@ describe('Prompt bar presentation', () => {
     expect(getComputedStyle(label).color).to.equal('rgba(248, 248, 248, 0.7)');
   });
 
+  it('adapts each prompt bar independently within the same desktop page', async () => {
+    await setViewport({ width: 1440, height: 900 });
+    host.querySelector('.interactive-area').innerHTML = [460, 720].map((width) => `
+      <div class="ex-unity-wrap verb-options">
+        <div class="ex-unity-widget">
+          <div class="autocomplete" style="width: ${width}px">
+            <div class="inp-wrap">
+              <div class="action-container">
+                <div class="verb-toggle">Music Image Video</div>
+                <div class="verbs-container">
+                  <button class="selected-verb"><span class="selected-verb-text">Music</span></button>
+                </div>
+                <div class="models-container">
+                  <button class="selected-model"><span class="model-name">Music One</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`).join('');
+    const [narrow, wide] = host.querySelectorAll('.autocomplete');
+
+    expect(getComputedStyle(narrow.querySelector('.verb-toggle')).display).to.equal('none');
+    expect(getComputedStyle(narrow.querySelector('.verbs-container')).display).to.equal('flex');
+    expect(getComputedStyle(narrow.querySelector('.model-name')).display).to.equal('none');
+    expect(getComputedStyle(wide.querySelector('.verb-toggle')).display).not.to.equal('none');
+    expect(getComputedStyle(wide.querySelector('.verbs-container')).display).to.equal('none');
+    expect(getComputedStyle(wide.querySelector('.model-name')).display).not.to.equal('none');
+  });
+
   [375, 900, 1440].forEach((width) => {
     ['upload-marquee', 'firefly-model-showcase theme-two'].forEach((marquee) => {
       ['verbs-container', 'models-container'].forEach((container) => {

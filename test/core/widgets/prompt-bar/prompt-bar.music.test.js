@@ -719,6 +719,87 @@ describe('Music functionality in the existing prompt bar', () => {
 
     afterEach(() => setViewport({ width: 1024, height: 768 }));
 
+    [false, true].forEach((themed) => {
+      it(`fits compact controls in narrow containers at a desktop viewport (themed: ${themed})`, async () => {
+        await setViewport({ width: 1440, height: 900 });
+        await createWidget({ verbs: ['music', 'image', 'video'], models });
+        const host = document.querySelector('.hero-marquee');
+        host.className = `upload-marquee unity-enabled${themed ? ' theme-two' : ''}`;
+        const trigger = widget.widget.querySelector('.selected-verb');
+        const model = widget.widget.querySelector('.selected-model');
+        const panel = widget.widget.querySelector('.autocomplete');
+
+        [320, 460, 499].forEach((width) => {
+          widget.widgetWrap.style.width = `${width}px`;
+          ['ltr', 'rtl'].forEach((direction) => {
+            host.dir = direction;
+            expect(visible(widget.verbToggle)).to.be.false;
+            expect(visible(trigger)).to.be.true;
+            expect(visible(trigger.querySelector('.selected-verb-icon'))).to.be.true;
+            expect(visible(trigger.querySelector('.selected-verb-text'))).to.be.false;
+            expect(visible(model.querySelector('img'))).to.be.true;
+            expect(visible(model.querySelector('.model-name'))).to.be.false;
+            expect(trigger.getAttribute('aria-label')).to.include('music');
+            expect(model.getAttribute('aria-label')).to.include('Music One');
+            expect(binder.getFocusElems()).to.include(trigger);
+            expect(binder.getFocusElems()).not.to.include(toggleBtn('music'));
+            const controls = [trigger, model, widget.musicShuffle, widget.musicCounter, widget.genBtn]
+              .map((el) => el.getBoundingClientRect());
+            const center = controls[0].top + controls[0].height / 2;
+            controls.forEach((rect) => {
+              expect(rect.top + rect.height / 2, `container=${width}, direction=${direction}`)
+                .to.be.closeTo(center, 1);
+              expect(rect.left).to.be.at.least(panel.getBoundingClientRect().left);
+              expect(rect.right).to.be.at.most(panel.getBoundingClientRect().right);
+            });
+          });
+        });
+      });
+
+      it(`keeps expanded controls in wide containers at the same desktop viewport (themed: ${themed})`, async () => {
+        await setViewport({ width: 1440, height: 900 });
+        await createWidget({ verbs: ['music', 'image', 'video'], models });
+        const host = document.querySelector('.hero-marquee');
+        host.className = `upload-marquee unity-enabled${themed ? ' theme-two' : ''}`;
+        [500, 720].forEach((width) => {
+          widget.widgetWrap.style.width = `${width}px`;
+
+          expect(visible(widget.verbToggle)).to.be.true;
+          expect(visible(widget.widget.querySelector('.verbs-container'))).to.be.false;
+          expect(visible(widget.widget.querySelector('.selected-model .model-name'))).to.be.true;
+        });
+        const action = widget.widget.querySelector('.action-container').getBoundingClientRect();
+        const generate = widget.genBtn.parentElement.getBoundingClientRect();
+        expect(generate.top + generate.height / 2).to.be.closeTo(action.top + action.height / 2, 1);
+      });
+    });
+
+    it('preserves feature selection and keyboard focus targets when its container resizes', async () => {
+      await setViewport({ width: 1440, height: 900 });
+      await createWidget({ verbs: ['music', 'image', 'video'], models });
+      document.querySelector('.hero-marquee').className = 'upload-marquee unity-enabled';
+      widget.widgetWrap.style.width = '460px';
+      const trigger = widget.widget.querySelector('.selected-verb');
+      trigger.click();
+      widget.widget.querySelector('.verb-link[data-verb-type="image"]').click();
+      widget.widgetWrap.style.width = '720px';
+
+      expect(visible(widget.verbToggle)).to.be.true;
+      expect(toggleBtn('image').getAttribute('aria-checked')).to.equal('true');
+      expect(binder.getSelectedModelId()).to.equal('image-one');
+      expect(binder.getFocusElems()).to.include(toggleBtn('image'));
+      expect(binder.getFocusElems()).not.to.include(trigger);
+
+      toggleBtn('music').click();
+      widget.widgetWrap.style.width = '460px';
+      expect(visible(trigger)).to.be.true;
+      expect(trigger.dataset.selectedVerb).to.equal('music');
+      expect(binder.getSelectedModelId()).to.equal('music-one');
+      expect(widget.musicShuffle.hidden).to.be.false;
+      expect(widget.musicShuffle.getAttribute('aria-label')).to.equal('Shuffle');
+      expect(widget.genBtn.getAttribute('aria-label')).to.equal('Generate music');
+    });
+
     it('shows the toggle on desktop with authored labels/order and hides the verb dropdown', async () => {
       await setViewport({ width: 1280, height: 800 });
       await createWidget({ verbs: ['image', 'video', 'music'], models });
@@ -820,9 +901,12 @@ describe('Music functionality in the existing prompt bar', () => {
       await createWidget({ verbs: ['music'] });
       expect(widget.widget.querySelector('.verb-toggle')).to.equal(null);
       binder.rmvKeyDown();
-      await createWidget({ verbs: ['image', 'video'], redesign: true });
+      await createWidget({ verbs: ['image', 'video'], redesign: true, models });
+      widget.widgetWrap.style.width = '460px';
       expect(widget.widget.querySelector('.verb-toggle')).to.equal(null);
       expect(widget.widget.querySelector('.verb-list-panel')).to.exist;
+      expect(visible(widget.widget.querySelector('.selected-model .model-name'))).to.be.true;
+      expect(visible(widget.genBtn.querySelector('.btn-txt'))).to.be.true;
     });
   });
 });
