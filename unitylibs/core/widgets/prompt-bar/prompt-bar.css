@@ -420,6 +420,7 @@
 }
 
 .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap {
+  position: relative;
   box-shadow: 0 0 2px 0 var(--Alias-drop-shadow-elevated-key, rgba(0, 0, 0, 0.36)), 0 2px 6px 0 var(--Alias-drop-shadow-transition, rgba(0, 0, 0, 0.12)), 0 4px 12px 0 var(--Alias-drop-shadow-ambient, rgba(0, 0, 0, 0.24));
   backdrop-filter: blur(50px);
 }
@@ -2647,4 +2648,22 @@
   .unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) .action-container:has(.verb-toggle) .verbs-container {
     display: none;
   }
+}
+
+.unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .action-container,
+.unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .action-container :is(.verbs-container, .models-container) {
+  position: static;
+}
+
+.unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .verb-list {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: auto;
+  right: auto;
+  margin-block: 0;
+  animation-name: firefly-menu-up-out;
+}
+
+.unity-enabled .interactive-area .ex-unity-wrap.verb-options .ex-unity-widget .autocomplete:not(.pb-redesign) :is(.verbs-container, .models-container).show-menu .verb-list {
+  animation-name: firefly-menu-up-in;
 }

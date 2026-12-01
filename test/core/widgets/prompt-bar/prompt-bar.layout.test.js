@@ -1,0 +1,111 @@
+import { expect } from '@esm-bundle/chai';
+import { setViewport } from '@web/test-runner-commands';
+
+describe('Prompt bar presentation', () => {
+  let stylesheet;
+  let host;
+  let originalViewport;
+
+  before(async () => {
+    originalViewport = { width: window.innerWidth, height: window.innerHeight };
+    stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = '/unitylibs/core/widgets/prompt-bar/prompt-bar.css';
+    await new Promise((resolve, reject) => {
+      stylesheet.onload = resolve;
+      stylesheet.onerror = reject;
+      document.head.append(stylesheet);
+    });
+  });
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    host.className = 'upload-marquee unity-enabled';
+    host.style.cssText = '--spacing-l: 32px; width: 80%;';
+    host.innerHTML = `
+      <div class="interactive-area">
+        <div class="ex-unity-wrap">
+          <div class="ex-unity-widget">
+            <div class="autocomplete"><div class="inp-wrap">
+              <label class="inp-field-label">Enter prompt</label>
+            </div></div>
+          </div>
+        </div>
+      </div>`;
+    document.body.append(host);
+  });
+
+  afterEach(() => host.remove());
+
+  after(async () => {
+    stylesheet.remove();
+    await setViewport(originalViewport);
+  });
+
+  ['upload-marquee', 'hero-marquee'].forEach((marquee) => {
+    ['light', 'dark'].forEach((theme) => {
+      it(`uses the neutral label color in a ${theme} ${marquee}`, () => {
+        host.className = `${marquee} unity-enabled`;
+        host.querySelector('.interactive-area').classList.add(theme);
+        host.style.setProperty('--Alias-content-neutral-subdued-default', '#505050');
+        const label = host.querySelector('.inp-field-label');
+
+        expect(getComputedStyle(label).color).to.equal('rgb(219, 219, 219)');
+      });
+    });
+  });
+
+  it('preserves the redesigned prompt bar label color', () => {
+    host.querySelector('.autocomplete').classList.add('pb-redesign');
+    const label = host.querySelector('.inp-field-label');
+
+    expect(getComputedStyle(label).color).to.equal('rgba(248, 248, 248, 0.7)');
+  });
+
+  [375, 900, 1440].forEach((width) => {
+    ['upload-marquee', 'firefly-model-showcase theme-two'].forEach((marquee) => {
+      ['verbs-container', 'models-container'].forEach((container) => {
+        it(`aligns ${container} with its trigger 8px below the ${marquee} prompt bar at ${width}px`, async () => {
+          await setViewport({ width, height: 900 });
+          host.className = `${marquee} unity-enabled`;
+          host.querySelector('.ex-unity-wrap').classList.add('verb-options');
+          const prompt = host.querySelector('.inp-wrap');
+          prompt.insertAdjacentHTML('beforeend', `
+            <div class="action-container">
+              <div class="${container} show-menu">
+                <button class="selected-verb">Select</button>
+                <ul class="verb-list"><li class="verb-item">Option</li></ul>
+              </div>
+            </div>`);
+          const menu = host.querySelector('.verb-list');
+          const trigger = host.querySelector('.selected-verb');
+          ['ltr', 'rtl'].forEach((direction) => {
+            host.dir = direction;
+            menu.getAnimations().forEach((animation) => animation.finish());
+            const menuRect = menu.getBoundingClientRect();
+            const triggerRect = trigger.getBoundingClientRect();
+
+            expect(menuRect.top - prompt.getBoundingClientRect().bottom).to.be.closeTo(8, 0.1);
+            expect(menuRect[direction === 'rtl' ? 'right' : 'left'])
+              .to.be.closeTo(triggerRect[direction === 'rtl' ? 'right' : 'left'], 0.1);
+          });
+        });
+      });
+    });
+  });
+
+  [375, 599, 600, 1024, 1440].forEach((width) => {
+    ['ltr', 'rtl'].forEach((direction) => {
+      it(`aligns the prompt bar with its widget at ${width}px in ${direction}`, async () => {
+        await setViewport({ width, height: 900 });
+        host.dir = direction;
+        const widget = host.querySelector('.ex-unity-widget').getBoundingClientRect();
+        const prompt = host.querySelector('.autocomplete').getBoundingClientRect();
+
+        expect(prompt.width).to.be.closeTo(widget.width, 0.1);
+        expect(prompt.left).to.be.closeTo(widget.left, 0.1);
+        expect(prompt.right).to.be.closeTo(widget.right, 0.1);
+      });
+    });
+  });
+});
