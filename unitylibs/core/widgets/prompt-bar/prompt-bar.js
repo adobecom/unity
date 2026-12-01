@@ -593,14 +593,12 @@ export default class UnityWidget {
     return [selectedElement, panel];
   }
 
-  // Verb trigger content: icon plus a label that is hidden on mobile (accessible name comes from aria-label).
   verbTriggerContent(text, iconSrc) {
     const label = createTag('span', { class: 'selected-verb-text' }, text);
     if (!iconSrc) return [label];
     return [createTag('img', { class: 'selected-verb-icon', src: iconSrc, alt: '', 'aria-hidden': 'true' }), label];
   }
 
-  // Desktop/tablet segmented selector; it drives the existing dropdown so selection logic stays shared.
   createVerbToggle(verbsData, verbList, labelText) {
     const toggle = createTag('div', { class: 'verb-toggle', role: 'radiogroup', 'aria-label': labelText });
     verbsData.forEach(({ name, type }, idx) => {

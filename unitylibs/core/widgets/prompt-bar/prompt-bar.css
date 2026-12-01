@@ -750,7 +750,6 @@
   filter: invert(0);
 }
 
-/* The chevron sprite hard-codes its fill, so recolour it to #f2f2f2 with a filter */
 .unity-enabled .interactive-area:not(.light) .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .models-container .menu-icon svg {
   filter: brightness(0) invert(95%);
 }
@@ -760,7 +759,6 @@
   min-width: 0;
 }
 
-/* The verb icon and chevron are images with fixed colours, so recolour them to #dbdbdb with a filter */
 .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .selected-verb .selected-verb-icon,
 .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .verbs-container .verb-list .verb-link img,
 .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .verbs-container .menu-icon svg {
