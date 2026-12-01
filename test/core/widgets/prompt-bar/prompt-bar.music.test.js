@@ -421,6 +421,8 @@ describe('Music functionality in the existing prompt bar', () => {
             const label = widget.widget.querySelector('.inp-field-label');
             const suggestion = widget.widget.querySelector('.drop-item');
             if (redesign) {
+              expect(getComputedStyle(widget.musicCounter).color)
+                .to.equal(skin === 'light' ? 'rgb(255, 255, 255)' : 'rgb(68, 68, 68)');
               expectRedesignLabel(getComputedStyle(label), width);
               expectRedesignInput(getComputedStyle(widget.musicInput), width);
               const placeholder = getComputedStyle(widget.musicInput, '::placeholder');
@@ -441,7 +443,8 @@ describe('Music functionality in the existing prompt bar', () => {
               expect(getComputedStyle(widget.musicInput).height).to.equal(width <= 599 ? '46px' : '36px');
               widget.musicInput.style.removeProperty('flex');
             } else {
-              expectTypography(getComputedStyle(label), 'rgb(80, 80, 80)', 14, 18);
+              expect(getComputedStyle(widget.musicCounter).color).to.equal('rgb(219, 219, 219)');
+              expectTypography(getComputedStyle(label), 'rgb(219, 219, 219)', 14, 18);
               expectTypography(getComputedStyle(widget.musicInput, '::placeholder'), 'rgb(138, 138, 138)', 16, 20);
             }
             expectTypography(getComputedStyle(suggestion), 'rgb(68, 68, 68)', 16, 20);
@@ -509,7 +512,7 @@ describe('Music functionality in the existing prompt bar', () => {
         });
         return;
       }
-      expect(label.color).to.equal('rgb(90, 91, 92)');
+      expect(label.color).to.equal('rgb(219, 219, 219)');
       expect(label.fontSize).to.equal('15px');
       expect(label.lineHeight).to.equal('18px');
       expect(placeholder.color).to.equal('rgb(138, 138, 138)');
