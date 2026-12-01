@@ -3,6 +3,8 @@
 import { createTag, getConfig, getUnityPromptConfigsBaseUrl, unityConfig } from '../../../scripts/utils.js';
 import TypeaheadUtils from '../../../utils/TypeaheadUtils.js';
 
+let musicCounterId = 0;
+
 function isFireflyRedesign() {
   return !!(document.querySelector('meta[name="theme"][content="firefly-redesign"]')
     || document.querySelector('.theme-firefly-redesign'));
@@ -109,6 +111,10 @@ export default class UnityWidget {
     this.isFireflyRedesign = isFireflyRedesign();
     this.verbDialogInertedEls = [];
     this.verbDialogTrapHandler = null;
+    this.musicPrompts = [];
+    this.musicPromptQueue = [];
+    this.lastMusicPrompt = '';
+    this.musicSuggestionPending = false;
   }
 
   async initWidget() {
@@ -284,7 +290,8 @@ export default class UnityWidget {
         setVerbSelectedOrigin(verbList, selectedElement, link);
       }
       const menuContainer = selectedElement.parentElement;
-      menuContainer.classList.toggle('show-menu');
+      const fromToggle = !modelList && this.verbToggleSelecting;
+      if (!fromToggle) menuContainer.classList.toggle('show-menu');
       if (selectedElement.hasAttribute('aria-expanded')) {
         selectedElement.setAttribute('aria-expanded', menuContainer.classList.contains('show-menu') ? 'true' : 'false');
       }
@@ -308,15 +315,17 @@ export default class UnityWidget {
       } else {
         this.selectedVerbType = link.getAttribute('data-verb-type');
         this.selectedVerbText = link.textContent.trim();
-        selectedElement.replaceChildren(this.selectedVerbText, menuIcon);
+        if (this.isFireflyRedesign) selectedElement.replaceChildren(this.selectedVerbText, menuIcon);
+        else selectedElement.replaceChildren(...this.verbTriggerContent(this.selectedVerbText, link.querySelector('img')?.src), menuIcon);
         selectedElement.dataset.selectedVerb = this.selectedVerbType;
         setComboboxTriggerAriaLabel(selectedElement, verbList.dataset.triggerLabel || verbList.getAttribute('aria-label'), this.selectedVerbText);
         const inpField = this.widget.querySelector('.inp-field');
         if (inpField) {
           inpField.placeholder = this.resolveVerbPlaceholder(this.workflowCfg.placeholder, this.selectedVerbType);
         }
+        this.syncVerbToggle();
       }
-      selectedElement.focus();
+      if (!fromToggle) selectedElement.focus();
       this.ensureSoundModuleLoaded();
       const verbsWithoutPromptSuggestions = this.workflowCfg.targetCfg?.verbsWithoutPromptSuggestions ?? [];
       if (!verbsWithoutPromptSuggestions.includes(this.selectedVerbType)) this.updateDropdownForVerb(this.selectedVerbType);
@@ -338,11 +347,13 @@ export default class UnityWidget {
           if (actionContainer) {
             const newModelContainer = createTag('div', { class: 'models-container', 'aria-label': 'Prompt options' });
             newModelContainer.append(...modelDropdown);
-            actionContainer.append(newModelContainer);
+            const shuffle = this.musicShuffle?.parentElement === actionContainer ? this.musicShuffle : null;
+            actionContainer.insertBefore(newModelContainer, shuffle);
           }
         } else this.clearSelectedModelState();
       }
       this.widgetWrap.setAttribute('data-selected-verb', this.selectedVerbType);
+      if (!modelList) this.updateMusicMode();
       if (this.selectedModelId) this.widgetWrap.setAttribute('data-selected-model-id', this.selectedModelId);
       else this.widgetWrap.removeAttribute('data-selected-model-id');
       if (this.selectedModelVersion) this.widgetWrap.setAttribute('data-selected-model-version', this.selectedModelVersion);
@@ -446,7 +457,8 @@ export default class UnityWidget {
       verbList.setAttribute('aria-label', labelText);
     }
     verbList.setAttribute('style', 'display: none;');
-    selectedElement.append(menuIcon);
+    if (this.isFireflyRedesign) selectedElement.append(menuIcon);
+    else selectedElement.replaceChildren(...this.verbTriggerContent(this.selectedVerbText, selectedVerb?.href), menuIcon);
 
     const focusSelectedOrFirstOption = () => {
       if (selectedElement.getAttribute('aria-expanded') !== 'true') return;
@@ -577,7 +589,68 @@ export default class UnityWidget {
       icon: verb.nextElementSibling?.href,
     }));
     this.createDropdownItems(verbsData, verbList, selectedElement, menuIcon, inputPlaceHolder, false);
+    if (!this.isFireflyRedesign) this.verbToggle = this.createVerbToggle(verbsData, verbList, labelText);
     return [selectedElement, panel];
+  }
+
+  verbTriggerContent(text, iconSrc) {
+    const label = createTag('span', { class: 'selected-verb-text' }, text);
+    if (!iconSrc) return [label];
+    return [createTag('img', { class: 'selected-verb-icon', src: iconSrc, alt: '', 'aria-hidden': 'true' }), label];
+  }
+
+  createVerbToggle(verbsData, verbList, labelText) {
+    const toggle = createTag('div', { class: 'verb-toggle', role: 'radiogroup', 'aria-label': labelText });
+    verbsData.forEach(({ name, type }, idx) => {
+      const btn = createTag('button', {
+        type: 'button',
+        class: 'verb-toggle-btn',
+        role: 'radio',
+        'data-verb-type': type,
+        'aria-checked': idx === 0 ? 'true' : 'false',
+        tabindex: idx === 0 ? '0' : '-1',
+      }, name);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.getAttribute('aria-checked') === 'true') return;
+        const link = verbList.querySelector(`.verb-link[data-verb-type="${type}"]`);
+        if (!link) return;
+        this.hidePromptDropdown();
+        this.verbToggleSelecting = true;
+        try {
+          link.click();
+        } finally {
+          this.verbToggleSelecting = false;
+        }
+      });
+      toggle.append(btn);
+    });
+    toggle.addEventListener('keydown', (e) => {
+      const btns = [...toggle.querySelectorAll('.verb-toggle-btn')];
+      const idx = btns.indexOf(e.target);
+      if (idx < 0) return;
+      const rtl = getComputedStyle(toggle).direction === 'rtl';
+      const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+      let next;
+      if (step) next = (idx + step + btns.length) % btns.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = btns.length - 1;
+      else if (e.key === 'Enter' || e.key === ' ') next = idx;
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      btns[next].click();
+      btns[next].focus();
+    });
+    return toggle;
+  }
+
+  syncVerbToggle() {
+    this.verbToggle?.querySelectorAll('.verb-toggle-btn').forEach((btn) => {
+      const selected = btn.dataset.verbType === this.selectedVerbType;
+      btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
+    });
   }
 
   modelDropdown() {
@@ -696,7 +769,13 @@ export default class UnityWidget {
       ...(this.isFireflyRedesign && { rows: '1' }),
     });
     const dropdown = this.widget.querySelector('.prompt-dropdown-container');
-    inpField.addEventListener('focus', () => this.hidePromptDropdown());
+    inpField.addEventListener('focus', () => {
+      inpField.placeholder = '';
+      this.hidePromptDropdown();
+    });
+    inpField.addEventListener('blur', () => {
+      inpField.placeholder = this.resolveVerbPlaceholder(this.workflowCfg.placeholder, this.selectedVerbType);
+    });
     inpField.addEventListener('click', () => this.resetAllSoundVariations?.(dropdown));
     inpField.addEventListener('input', () => this.resetAllSoundVariations?.(dropdown));
     const modelDropdown = this.modelDropdown();
@@ -725,6 +804,7 @@ export default class UnityWidget {
     if (verbDropdown.length > 1) {
       const verbBtn = createTag('div', { class: 'verbs-container', 'aria-label': 'Media options' });
       verbBtn.append(...verbDropdown);
+      if (this.verbToggle) actionContainer.append(this.verbToggle);
       actionContainer.append(verbBtn);
       if (this.isFireflyRedesign) {
         const actionBar = createTag('div', { class: 'action-bar' });
@@ -733,6 +813,10 @@ export default class UnityWidget {
       } else {
         inpGroup.append(inpFieldSlot, actionContainer, actWrap);
       }
+    } else if (this.isFireflyRedesign && this.el.querySelector('.icon-verb-music')) {
+      const actionBar = createTag('div', { class: 'action-bar' });
+      actionBar.append(actionContainer, actWrap);
+      inpGroup.append(inpFieldSlot, actionBar);
     } else {
       inpGroup.append(inpFieldSlot, actWrap);
     }
@@ -742,7 +826,151 @@ export default class UnityWidget {
       actionContainer.append(modelBtn);
     }
     if (hasDropdowns) inpWrap.append(inpGroup);
+    if (this.el.querySelector('.icon-verb-music')) {
+      if (!actionContainer.parentElement
+        && (actionContainer.children.length || this.el.querySelector('.icon-shuffle'))) {
+        actWrap.before(actionContainer);
+      }
+      this.createMusicControls(inpField, actionContainer, actWrap);
+    }
     return inpWrap;
+  }
+
+  createMusicControls(input, actionContainer, actWrap) {
+    this.musicPromptLimit = Number(this.workflowCfg.targetCfg.limits?.['music-max-char-limit']);
+    if (!Number.isInteger(this.musicPromptLimit) || this.musicPromptLimit <= 0) {
+      throw new Error('Music prompt requires a positive integer limits.music-max-char-limit in the target config.');
+    }
+    this.musicInput = input;
+    this.musicInputAria = ['aria-autocomplete', 'aria-haspopup', 'aria-controls', 'aria-activedescendant', 'maxlength']
+      .map((name) => [name, input.getAttribute(name)]);
+    this.musicPrompts = [...new Set([...this.el.querySelectorAll('.icon-music-prompt')].map((icon) => {
+      const row = icon.closest('li')?.cloneNode(true);
+      row?.querySelector('.icon-music-prompt')?.remove();
+      const prompt = row?.textContent.trim() || '';
+      if (!prompt || prompt.length > this.musicPromptLimit) {
+        window.lana?.log(`Music prompt authoring requires non-empty suggestions of at most ${this.musicPromptLimit} characters.`, this.lanaOptions);
+        return '';
+      }
+      return prompt;
+    }).filter(Boolean))];
+    const shuffleRow = this.el.querySelector('.icon-shuffle')?.closest('li');
+    if (shuffleRow) {
+      const labelRow = shuffleRow.cloneNode(true);
+      labelRow.querySelector('.icon-shuffle')?.remove();
+      labelRow.querySelectorAll('img').forEach((img) => img.remove());
+      const label = labelRow.textContent.trim() || 'Shuffle';
+      this.musicShuffle = createTag('button', {
+        type: 'button',
+        class: 'shuffle-btn',
+        'aria-label': label,
+      });
+      const icon = shuffleRow.querySelector('img')?.cloneNode(true);
+      if (icon) {
+        icon.alt = '';
+        icon.setAttribute('aria-hidden', 'true');
+        this.musicShuffle.append(icon);
+      }
+      this.musicShuffle.append(createTag('span', { class: 'shuffle-txt' }, label));
+      this.musicShuffle.disabled = !this.musicPrompts.length;
+      if (this.musicShuffle.disabled) {
+        window.lana?.log('Music Shuffle is authored without any valid music prompt suggestions.', this.lanaOptions);
+      }
+      this.musicShuffle.addEventListener('click', () => this.shuffleMusicPrompt());
+      this.musicShuffle.addEventListener('touchstart', () => {}, { passive: true });
+      actionContainer.append(this.musicShuffle);
+      this.musicAnnouncement = createTag('span', {
+        class: 'music-prompt-announcement',
+        role: 'status',
+        'aria-live': 'polite',
+        'aria-atomic': 'true',
+      });
+      actionContainer.append(this.musicAnnouncement);
+    }
+    musicCounterId += 1;
+    this.musicCounter = createTag('span', {
+      class: 'music-prompt-count',
+      id: `music-prompt-count-${musicCounterId}`,
+      hidden: '',
+    });
+    actWrap.prepend(this.musicCounter);
+    input.addEventListener('input', () => {
+      if (this.selectedVerbType !== 'music') return;
+      this.setMusicSuggestionPending(false);
+      this.updateMusicCount();
+    });
+    input.addEventListener('click', () => {
+      if (this.selectedVerbType !== 'music' || !this.musicSuggestionPending) return;
+      this.setMusicSuggestionPending(false);
+      if (input.selectionStart === 0 && input.selectionEnd === 0) {
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+    this.updateMusicMode();
+  }
+
+  updateMusicMode() {
+    if (!this.musicInput) return;
+    const active = this.selectedVerbType === 'music';
+    const input = this.musicInput;
+    if (this.musicShuffle) this.musicShuffle.hidden = !active;
+    if (this.musicAnnouncement) this.musicAnnouncement.hidden = !active;
+    this.musicCounter.hidden = !active;
+    this.setMusicSuggestionPending(false);
+    if (active) {
+      this.musicInputAria.forEach(([name]) => input.removeAttribute(name));
+      input.maxLength = this.musicPromptLimit;
+      const description = new Set((input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+      description.add(this.musicCounter.id);
+      input.setAttribute('aria-describedby', [...description].join(' '));
+      this.hidePromptDropdown();
+      this.updateMusicCount();
+    } else {
+      input.removeAttribute('aria-invalid');
+      this.musicInputAria.forEach(([name, value]) => {
+        if (value !== null) input.setAttribute(name, value);
+        else input.removeAttribute(name);
+      });
+      const description = (input.getAttribute('aria-describedby') || '').split(/\s+/)
+        .filter((id) => id && id !== this.musicCounter.id).join(' ');
+      if (description) input.setAttribute('aria-describedby', description);
+      else input.removeAttribute('aria-describedby');
+    }
+  }
+
+  setMusicSuggestionPending(pending) {
+    this.musicSuggestionPending = pending;
+    this.musicInput.classList.toggle('is-suggested', pending);
+  }
+
+  updateMusicCount() {
+    const characters = this.musicInput.value.length;
+    const ph = this.workflowCfg.placeholder;
+    const characterLabel = ph['placeholder-character-count-label'] || 'Characters';
+    this.musicCounter.textContent = `${characters}/${this.musicPromptLimit}`;
+    this.musicCounter.setAttribute('aria-label', `${characterLabel}: ${characters}/${this.musicPromptLimit}`);
+    this.musicInput.setAttribute('aria-invalid', characters > this.musicPromptLimit ? 'true' : 'false');
+  }
+
+  shuffleMusicPrompt() {
+    if (this.selectedVerbType !== 'music' || !this.musicPrompts.length) return;
+    if (!this.musicPromptQueue.length) {
+      this.musicPromptQueue = [...this.musicPrompts];
+      for (let i = this.musicPromptQueue.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.musicPromptQueue[i], this.musicPromptQueue[j]] = [this.musicPromptQueue[j], this.musicPromptQueue[i]];
+      }
+      const last = this.musicPromptQueue.length - 1;
+      if (last > 0 && this.musicPromptQueue[last] === this.lastMusicPrompt) {
+        [this.musicPromptQueue[0], this.musicPromptQueue[last]] = [this.musicPromptQueue[last], this.musicPromptQueue[0]];
+      }
+    }
+    this.lastMusicPrompt = this.musicPromptQueue.pop();
+    this.musicInput.value = this.lastMusicPrompt;
+    this.musicInput.dispatchEvent(new Event('input', { bubbles: true }));
+    this.setMusicSuggestionPending(true);
+    if (this.musicAnnouncement) this.musicAnnouncement.textContent = this.lastMusicPrompt;
   }
 
   getLimitedDisplayPrompts(prompts) {
@@ -827,6 +1055,7 @@ export default class UnityWidget {
     const base = (this.genBtnBaseText || 'Generate').trim();
     const verb = (this.selectedVerbText || '').trim();
     if (!verb) return base;
+    if (this.selectedVerbType === 'music' && base.toLowerCase().endsWith(` ${verb.toLowerCase()}`)) return base;
     return verb.toLowerCase().startsWith(base.toLowerCase()) ? verb : `${base} ${verb}`;
   }
 
@@ -874,6 +1103,7 @@ export default class UnityWidget {
   }
 
   async getPrompt(verb) {
+    if (verb === 'music') return [];
     if (!this.hasPromptSuggestions) return [];
     try {
       if (!this.prompts || Object.keys(this.prompts).length === 0) await this.loadPrompts();
@@ -953,12 +1183,14 @@ export default class UnityWidget {
   }
 
   async updateDropdownForVerb(verb) {
+    if (verb === 'music') return;
     if (!this.hasPromptSuggestions) return;
     await this.ensureSoundModuleLoaded();
     const dropdown = this.widget.querySelector('#prompt-dropdown');
     if (!dropdown) return;
     dropdown.querySelectorAll('.drop-item').forEach((item) => item.remove());
     const prompts = await this.getPrompt(verb);
+    if (this.selectedVerbType === 'music') return;
     const limited = this.getLimitedDisplayPrompts(prompts);
     this.addPromptItemsToDropdown(dropdown, limited, this.workflowCfg.placeholder);
     this.widgetWrap.dispatchEvent(new CustomEvent('firefly-reinit-action-listeners'));
