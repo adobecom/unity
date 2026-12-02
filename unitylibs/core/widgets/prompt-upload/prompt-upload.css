@@ -342,36 +342,36 @@
   }
 }
 
-.pu-widget:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .unity-prompt-upload .interactive-area {
+.pu-widget:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .unity-prompt-upload .interactive-area {
   box-sizing: border-box;
   border: 2px solid transparent;
   border-radius: 12px;
   padding: 16px 16px 12px;
 }
 
-.pu-widget:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .unity-prompt-upload .interactive-area:focus-within {
+.pu-widget:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .unity-prompt-upload .interactive-area:focus-within {
   border-color: #147af3;
 }
 
-:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .pu-main { gap: 15px; }
+:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .pu-main { gap: 15px; }
 
-:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .pu-input-wrap { gap: 6px; }
+:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .pu-input-wrap { gap: 6px; }
 
-:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .pu-input-helper {
+:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .pu-input-helper {
   font-size: 14px;
   line-height: 18px;
   color: #505050;
 }
 
-:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .pu-search-field .inp-field {
+:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .pu-search-field .inp-field {
   font-size: 14px;
   line-height: 20px;
   color: #444;
 }
 
-:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .pu-add-sources { gap: 5px; }
+:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .pu-add-sources { gap: 5px; }
 
-:is(.pu-v-flashcard-maker, .pu-v-quiz-maker) .pu-cta {
+:is(.pu-v-flashcard-maker, .pu-v-quiz-maker, .pu-v-study-guide) .pu-cta {
   gap: 6px;
   padding: 7px 12px;
   border-radius: 16px;
