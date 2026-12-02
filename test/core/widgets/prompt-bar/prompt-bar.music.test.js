@@ -1,6 +1,6 @@
 import { expect } from '@esm-bundle/chai';
 import sinon from 'sinon';
-import { executeServerCommand, readFile, setViewport } from '@web/test-runner-commands';
+import { executeServerCommand, readFile, sendMouse, setViewport } from '@web/test-runner-commands';
 import UnityWidget from '../../../../unitylibs/core/widgets/prompt-bar/prompt-bar.js';
 import ActionBinder from '../../../../unitylibs/core/workflow/workflow-firefly/action-binder.js';
 import { setUnityLibs } from '../../../../unitylibs/scripts/utils.js';
@@ -725,6 +725,56 @@ describe('Music functionality in the existing prompt bar', () => {
     afterEach(() => setViewport({ width: 1024, height: 768 }));
 
     [false, true].forEach((themed) => {
+      it(`applies the expected CTA hover backgrounds (themed: ${themed})`, async () => {
+        await setViewport({ width: 1280, height: 800 });
+        await executeServerCommand('focus-test-page');
+        await sendMouse({ type: 'move', position: [0, 0] });
+        await createWidget({ verbs: ['music', 'image', 'video'], models });
+        if (themed) document.querySelector('.hero-marquee').classList.add('theme-two');
+        const model = widget.widget.querySelector('.selected-model');
+        const verb = widget.widget.querySelector('.selected-verb');
+        const background = () => getComputedStyle(model).backgroundColor;
+
+        try {
+          expect(background()).to.equal('rgba(0, 0, 0, 0)');
+          expect(getComputedStyle(verb).backgroundColor).to.equal('rgba(0, 0, 0, 0.22)');
+          const bounds = model.getBoundingClientRect();
+          await sendMouse({
+            type: 'move',
+            position: [Math.floor(bounds.left + bounds.width / 2), Math.floor(bounds.top + bounds.height / 2)],
+          });
+          expect(model.matches(':hover')).to.be.true;
+          const hovered = window.matchMedia('(hover: hover)').matches ? 'rgb(50, 50, 50)' : 'rgba(0, 0, 0, 0)';
+          expect(background()).to.equal(hovered);
+          const shuffleBounds = widget.musicShuffle.getBoundingClientRect();
+          await sendMouse({
+            type: 'move',
+            position: [Math.floor(shuffleBounds.left + shuffleBounds.width / 2), Math.floor(shuffleBounds.top + shuffleBounds.height / 2)],
+          });
+          expect(getComputedStyle(widget.musicShuffle).backgroundColor).to.equal(hovered);
+          if (themed) document.querySelector('.hero-marquee').classList.add('firefly-model-showcase');
+          expect(getComputedStyle(widget.genBtn).backgroundColor).to.equal('rgb(64, 105, 253)');
+          const generateBounds = widget.genBtn.getBoundingClientRect();
+          await sendMouse({
+            type: 'move',
+            position: [Math.floor(generateBounds.left + generateBounds.width / 2), Math.floor(generateBounds.top + generateBounds.height / 2)],
+          });
+          expect(widget.genBtn.matches(':hover')).to.be.true;
+          const generateHover = window.matchMedia('(hover: hover)').matches ? 'rgb(39, 77, 234)' : 'rgb(64, 105, 253)';
+          expect(getComputedStyle(widget.genBtn).backgroundColor).to.equal(generateHover);
+          await sendMouse({ type: 'move', position: [0, 0] });
+          expect(getComputedStyle(widget.genBtn).backgroundColor).to.equal('rgb(64, 105, 253)');
+          expect(background()).to.equal('rgba(0, 0, 0, 0)');
+          model.click();
+          expect(model.getAttribute('aria-expanded')).to.equal('true');
+          expect(background()).to.equal('rgba(0, 0, 0, 0)');
+        } finally {
+          await sendMouse({ type: 'move', position: [0, 0] });
+        }
+      });
+    });
+
+    [false, true].forEach((themed) => {
       it(`fits compact controls in narrow containers at a desktop viewport (themed: ${themed})`, async () => {
         await setViewport({ width: 1440, height: 900 });
         await createWidget({ verbs: ['music', 'image', 'video'], models });
@@ -770,6 +820,7 @@ describe('Music functionality in the existing prompt bar', () => {
 
           expect(widget.widget.querySelector('.verb-toggle')).to.equal(null);
           expect(visible(widget.widget.querySelector('.verbs-container'))).to.be.true;
+          expect(getComputedStyle(widget.widget.querySelector('.verbs-container .verb-link')).fontSize).to.equal('14px');
           expect(visible(widget.widget.querySelector('.selected-model .model-name'))).to.be.true;
         });
         const action = widget.widget.querySelector('.action-container').getBoundingClientRect();
