@@ -644,12 +644,12 @@ describe('Music functionality in the existing prompt bar', () => {
       }
     });
 
-    it(`keeps Shuffle accessible with independent Generate text responsiveness (redesign: ${redesign})`, async () => {
+    it(`keeps Shuffle and Generate accessible with responsive text (redesign: ${redesign})`, async () => {
       const textDisplay = () => getComputedStyle(widget.musicShuffle.querySelector('.shuffle-txt')).display;
       try {
         await setViewport({ width: 390, height: 844 });
         await createWidget({ redesign });
-        expect(textDisplay()).to.equal('none');
+        expect(textDisplay() === 'none').to.equal(redesign);
         expect(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display === 'none').to.equal(redesign);
         expect(widget.musicShuffle.getAttribute('aria-label')).to.equal('Shuffle');
         expect(widget.musicShuffle.querySelector('img')).to.exist;
@@ -659,6 +659,7 @@ describe('Music functionality in the existing prompt bar', () => {
         if (redesign) {
           expect(textDisplay() === 'none').to.equal(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display === 'none');
         } else {
+          expect(textDisplay()).not.to.equal('none');
           expect(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display).not.to.equal('none');
         }
       } finally {
@@ -668,7 +669,7 @@ describe('Music functionality in the existing prompt bar', () => {
 
     it(`keeps Shuffle text on mobile when no icon is authored (redesign: ${redesign})`, async () => {
       try {
-        await setViewport({ width: 390, height: 844 });
+        await setViewport({ width: 320, height: 844 });
         await createWidget({ redesign, shuffle: 'noIcon' });
         expect(getComputedStyle(widget.musicShuffle.querySelector('.shuffle-txt')).display).not.to.equal('none');
       } finally {
@@ -777,9 +778,9 @@ describe('Music functionality in the existing prompt bar', () => {
       });
     });
 
-    it('switches two-verb controls and Generate text at the 350px container boundary', async () => {
+    it('switches two-verb controls and CTA text at the 350px container boundary', async () => {
       await setViewport({ width: 1440, height: 900 });
-      await createWidget({ verbs: ['image', 'music'], models });
+      await createWidget({ verbs: ['music', 'image'], models });
       document.querySelector('.hero-marquee').className = 'upload-marquee unity-enabled';
       const trigger = widget.widget.querySelector('.selected-verb');
 
@@ -790,8 +791,11 @@ describe('Music functionality in the existing prompt bar', () => {
         expect(visible(widget.genBtn.querySelector('.btn-txt')), `container=${width}`).to.equal(width >= 350);
         expect(visible(widget.genBtn.querySelector('img'))).to.be.true;
         expect(widget.genBtn.getAttribute('aria-label')).to.include('Generate');
-        const activeControl = width >= 350 ? toggleBtn('image') : trigger;
-        const hiddenControl = width >= 350 ? trigger : toggleBtn('image');
+        expect(visible(widget.musicShuffle.querySelector('.shuffle-txt')), `container=${width}`).to.equal(width >= 350);
+        expect(visible(widget.musicShuffle.querySelector('img'))).to.be.true;
+        expect(widget.musicShuffle.getAttribute('aria-label')).to.equal('Shuffle');
+        const activeControl = width >= 350 ? toggleBtn('music') : trigger;
+        const hiddenControl = width >= 350 ? trigger : toggleBtn('music');
         expect(binder.getFocusElems()).to.include(activeControl);
         expect(binder.getFocusElems()).not.to.include(hiddenControl);
       });
