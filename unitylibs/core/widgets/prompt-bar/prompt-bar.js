@@ -589,7 +589,9 @@ export default class UnityWidget {
       icon: verb.nextElementSibling?.href,
     }));
     this.createDropdownItems(verbsData, verbList, selectedElement, menuIcon, inputPlaceHolder, false);
-    if (!this.isFireflyRedesign) this.verbToggle = this.createVerbToggle(verbsData, verbList, labelText);
+    if (!this.isFireflyRedesign && verbsData.length === 2) {
+      this.verbToggle = this.createVerbToggle(verbsData, verbList, labelText);
+    }
     return [selectedElement, panel];
   }
 

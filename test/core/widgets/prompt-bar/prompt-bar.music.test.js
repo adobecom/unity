@@ -644,19 +644,23 @@ describe('Music functionality in the existing prompt bar', () => {
       }
     });
 
-    it(`hides Shuffle text where Generate text is hidden, keeping its accessible name (redesign: ${redesign})`, async () => {
+    it(`keeps Shuffle accessible with independent Generate text responsiveness (redesign: ${redesign})`, async () => {
       const textDisplay = () => getComputedStyle(widget.musicShuffle.querySelector('.shuffle-txt')).display;
       try {
         await setViewport({ width: 390, height: 844 });
         await createWidget({ redesign });
         expect(textDisplay()).to.equal('none');
-        expect(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display).to.equal('none');
+        expect(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display === 'none').to.equal(redesign);
         expect(widget.musicShuffle.getAttribute('aria-label')).to.equal('Shuffle');
         expect(widget.musicShuffle.querySelector('img')).to.exist;
         await setViewport({ width: 1280, height: 800 });
         expect(textDisplay()).not.to.equal('none');
         await setViewport({ width: 900, height: 800 });
-        expect(textDisplay() === 'none').to.equal(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display === 'none');
+        if (redesign) {
+          expect(textDisplay() === 'none').to.equal(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display === 'none');
+        } else {
+          expect(getComputedStyle(widget.genBtn.querySelector('.btn-txt')).display).not.to.equal('none');
+        }
       } finally {
         await setViewport({ width: 1024, height: 768 });
       }
@@ -733,7 +737,7 @@ describe('Music functionality in the existing prompt bar', () => {
           widget.widgetWrap.style.width = `${width}px`;
           ['ltr', 'rtl'].forEach((direction) => {
             host.dir = direction;
-            expect(visible(widget.verbToggle)).to.be.false;
+            expect(widget.widget.querySelector('.verb-toggle')).to.equal(null);
             expect(visible(trigger)).to.be.true;
             expect(visible(trigger.querySelector('.selected-verb-icon'))).to.be.true;
             expect(visible(trigger.querySelector('.selected-verb-text'))).to.be.false;
@@ -742,7 +746,6 @@ describe('Music functionality in the existing prompt bar', () => {
             expect(trigger.getAttribute('aria-label')).to.include('music');
             expect(model.getAttribute('aria-label')).to.include('Music One');
             expect(binder.getFocusElems()).to.include(trigger);
-            expect(binder.getFocusElems()).not.to.include(toggleBtn('music'));
             const controls = [trigger, model, widget.musicShuffle, widget.musicCounter, widget.genBtn]
               .map((el) => el.getBoundingClientRect());
             const center = controls[0].top + controls[0].height / 2;
@@ -756,7 +759,7 @@ describe('Music functionality in the existing prompt bar', () => {
         });
       });
 
-      it(`keeps expanded controls in wide containers at the same desktop viewport (themed: ${themed})`, async () => {
+      it(`keeps the dropdown for more than two verbs in wide containers (themed: ${themed})`, async () => {
         await setViewport({ width: 1440, height: 900 });
         await createWidget({ verbs: ['music', 'image', 'video'], models });
         const host = document.querySelector('.hero-marquee');
@@ -764,8 +767,8 @@ describe('Music functionality in the existing prompt bar', () => {
         [500, 720].forEach((width) => {
           widget.widgetWrap.style.width = `${width}px`;
 
-          expect(visible(widget.verbToggle)).to.be.true;
-          expect(visible(widget.widget.querySelector('.verbs-container'))).to.be.false;
+          expect(widget.widget.querySelector('.verb-toggle')).to.equal(null);
+          expect(visible(widget.widget.querySelector('.verbs-container'))).to.be.true;
           expect(visible(widget.widget.querySelector('.selected-model .model-name'))).to.be.true;
         });
         const action = widget.widget.querySelector('.action-container').getBoundingClientRect();
@@ -774,11 +777,31 @@ describe('Music functionality in the existing prompt bar', () => {
       });
     });
 
+    it('switches two-verb controls and Generate text at the 350px container boundary', async () => {
+      await setViewport({ width: 1440, height: 900 });
+      await createWidget({ verbs: ['image', 'music'], models });
+      document.querySelector('.hero-marquee').className = 'upload-marquee unity-enabled';
+      const trigger = widget.widget.querySelector('.selected-verb');
+
+      [349, 350, 460, 720, 349].forEach((width) => {
+        widget.widgetWrap.style.width = `${width}px`;
+        expect(visible(widget.verbToggle), `container=${width}`).to.equal(width >= 350);
+        expect(visible(trigger), `container=${width}`).to.equal(width < 350);
+        expect(visible(widget.genBtn.querySelector('.btn-txt')), `container=${width}`).to.equal(width >= 350);
+        expect(visible(widget.genBtn.querySelector('img'))).to.be.true;
+        expect(widget.genBtn.getAttribute('aria-label')).to.include('Generate');
+        const activeControl = width >= 350 ? toggleBtn('image') : trigger;
+        const hiddenControl = width >= 350 ? trigger : toggleBtn('image');
+        expect(binder.getFocusElems()).to.include(activeControl);
+        expect(binder.getFocusElems()).not.to.include(hiddenControl);
+      });
+    });
+
     it('preserves feature selection and keyboard focus targets when its container resizes', async () => {
       await setViewport({ width: 1440, height: 900 });
-      await createWidget({ verbs: ['music', 'image', 'video'], models });
+      await createWidget({ verbs: ['music', 'image'], models });
       document.querySelector('.hero-marquee').className = 'upload-marquee unity-enabled';
-      widget.widgetWrap.style.width = '460px';
+      widget.widgetWrap.style.width = '349px';
       const trigger = widget.widget.querySelector('.selected-verb');
       trigger.click();
       widget.widget.querySelector('.verb-link[data-verb-type="image"]').click();
@@ -791,7 +814,7 @@ describe('Music functionality in the existing prompt bar', () => {
       expect(binder.getFocusElems()).not.to.include(trigger);
 
       toggleBtn('music').click();
-      widget.widgetWrap.style.width = '460px';
+      widget.widgetWrap.style.width = '349px';
       expect(visible(trigger)).to.be.true;
       expect(trigger.dataset.selectedVerb).to.equal('music');
       expect(binder.getSelectedModelId()).to.equal('music-one');
@@ -802,10 +825,10 @@ describe('Music functionality in the existing prompt bar', () => {
 
     it('shows the toggle on desktop with authored labels/order and hides the verb dropdown', async () => {
       await setViewport({ width: 1280, height: 800 });
-      await createWidget({ verbs: ['image', 'video', 'music'], models });
+      await createWidget({ verbs: ['image', 'music'], models });
       const btns = [...widget.widget.querySelectorAll('.verb-toggle-btn')];
-      expect(btns.map((b) => b.textContent)).to.deep.equal(['image', 'video', 'music']);
-      expect(btns.map((b) => b.getAttribute('aria-checked'))).to.deep.equal(['true', 'false', 'false']);
+      expect(btns.map((b) => b.textContent)).to.deep.equal(['image', 'music']);
+      expect(btns.map((b) => b.getAttribute('aria-checked'))).to.deep.equal(['true', 'false']);
       expect(widget.widget.querySelector('.verb-toggle').getAttribute('role')).to.equal('radiogroup');
       expect(visible(widget.widget.querySelector('.verb-toggle'))).to.be.true;
       expect(visible(widget.widget.querySelector('.verbs-container'))).to.be.false;
@@ -822,7 +845,7 @@ describe('Music functionality in the existing prompt bar', () => {
     });
 
     it('keeps the verb dropdown on mobile and hides the toggle', async () => {
-      await setViewport({ width: 390, height: 844 });
+      await setViewport({ width: 320, height: 844 });
       await createWidget({ verbs: ['image', 'video'] });
       expect(visible(widget.widget.querySelector('.verb-toggle'))).to.be.false;
       expect(visible(widget.widget.querySelector('.selected-verb'))).to.be.true;
@@ -830,7 +853,7 @@ describe('Music functionality in the existing prompt bar', () => {
     });
 
     it('shows only the verb icon and chevron in the mobile verb dropdown button', async () => {
-      await setViewport({ width: 390, height: 844 });
+      await setViewport({ width: 320, height: 844 });
       await createWidget({ verbs: ['image', 'video'] });
       const trigger = widget.widget.querySelector('.selected-verb');
       expect(trigger.querySelector('.selected-verb-icon').getAttribute('src')).to.include('/test/assets/img.svg');
@@ -869,7 +892,7 @@ describe('Music functionality in the existing prompt bar', () => {
     });
 
     it('syncs the toggle when the dropdown is used (e.g. after resizing from mobile)', async () => {
-      await setViewport({ width: 390, height: 844 });
+      await setViewport({ width: 320, height: 844 });
       await createWidget({ verbs: ['image', 'video'] });
       widget.widget.querySelector('.selected-verb').click();
       widget.widget.querySelector('.verb-link[data-verb-type="video"]').click();
@@ -880,7 +903,7 @@ describe('Music functionality in the existing prompt bar', () => {
 
     it('supports arrow keys and Home/End without generating', async () => {
       await setViewport({ width: 1280, height: 800 });
-      await createWidget({ verbs: ['image', 'video', 'music'] });
+      await createWidget({ verbs: ['image', 'video'] });
       const generate = sandbox.stub(binder, 'generateContent');
       const key = (k) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
       toggleBtn('image').focus();
@@ -888,7 +911,10 @@ describe('Music functionality in the existing prompt bar', () => {
       expect(document.activeElement).to.equal(toggleBtn('video'));
       expect(binder.getSelectedVerbType()).to.equal('video');
       key('End');
-      expect(binder.getSelectedVerbType()).to.equal('music');
+      expect(binder.getSelectedVerbType()).to.equal('video');
+      key('Home');
+      expect(binder.getSelectedVerbType()).to.equal('image');
+      key('End');
       key('ArrowRight');
       expect(binder.getSelectedVerbType()).to.equal('image');
       key('Enter');
