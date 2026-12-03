@@ -1,5 +1,6 @@
 import { expect } from '@esm-bundle/chai';
 import { setViewport } from '@web/test-runner-commands';
+import { createVoiceHeading } from '../../../../unitylibs/core/widgets/prompt-bar-audio/prompt-bar-audio.js';
 
 describe('Prompt Bar Audio voice description text spacing', () => {
   let stylesheet;
@@ -18,6 +19,15 @@ describe('Prompt Bar Audio voice description text spacing', () => {
   after(() => {
     stylesheet.remove();
     document.body.replaceChildren();
+  });
+
+  it('creates the voice section title as a level-two heading', () => {
+    const heading = createVoiceHeading('Choose a voice');
+
+    expect(heading.tagName).to.equal('H2');
+    expect(heading.classList.contains('unity-slf-copy-label')).to.equal(true);
+    expect(heading.classList.contains('unity-paf-voice-heading')).to.equal(true);
+    expect(heading.textContent).to.equal('Choose a voice');
   });
 
   function addVoiceSection(width, labels) {
