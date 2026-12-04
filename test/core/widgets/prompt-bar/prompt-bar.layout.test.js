@@ -64,13 +64,16 @@ describe('Prompt bar presentation', () => {
 
   it('adapts each prompt bar independently within the same desktop page', async () => {
     await setViewport({ width: 1440, height: 900 });
-    host.querySelector('.interactive-area').innerHTML = [460, 720].map((width) => `
+    host.querySelector('.interactive-area').innerHTML = [349, 720].map((width) => `
       <div class="ex-unity-wrap verb-options">
         <div class="ex-unity-widget">
           <div class="autocomplete" style="width: ${width}px">
             <div class="inp-wrap">
               <div class="action-container">
-                <div class="verb-toggle">Music Image Video</div>
+                <div class="verb-toggle">
+                  <button class="verb-toggle-btn">Music</button>
+                  <button class="verb-toggle-btn">Image</button>
+                </div>
                 <div class="verbs-container">
                   <button class="selected-verb"><span class="selected-verb-text">Music</span></button>
                 </div>
