@@ -242,6 +242,86 @@ describe('Music functionality in the existing prompt bar', () => {
     expect(widget.musicInput.value).to.equal('One prompt');
   });
 
+  it('sends the Shuffle click event through the same analytics handler as Generate', async () => {
+    await createWidget();
+    await binder.initAnalytics();
+    const sendAdobe = sandbox.stub(binder, 'sendAdobeAnalytics');
+    const logAnalytics = sandbox.spy(binder, 'logAnalytics');
+
+    widget.musicShuffle.click();
+    await Promise.resolve();
+
+    expect(sendAdobe.calledOnceWithExactly('Click on Shuffle Button|UnityWidget')).to.be.true;
+    expect(logAnalytics.calledOnceWithExactly('Click on Shuffle Button|UnityWidget', { action: 'shuffle' })).to.be.true;
+    expect(widget.musicPrompts).to.include(widget.musicInput.value);
+    widget.musicShuffle.querySelector('.shuffle-txt').click();
+    await Promise.resolve();
+    expect(sendAdobe.callCount).to.equal(2);
+    expect(logAnalytics.callCount).to.equal(2);
+
+    widget.shuffleMusicPrompt();
+    await Promise.resolve();
+    expect(sendAdobe.callCount).to.equal(2);
+  });
+
+  [
+    ['music'],
+    ['music', 'image'],
+    ['image'],
+  ].forEach((verbs) => {
+    it(`tracks only direct prompt-input clicks for ${verbs.join('/')} in Adobe and Splunk`, async () => {
+      await createWidget({ verbs });
+      await binder.initAnalytics();
+      const sendAdobe = sandbox.stub(binder, 'sendAdobeAnalytics');
+      const logAnalytics = sandbox.spy(binder, 'logAnalytics');
+      const promptInput = widget.widget.querySelector('.inp-field');
+      const promptLabel = widget.widget.querySelector('.inp-field-label');
+
+      focusEl(promptInput);
+      promptInput.value = 'An edited prompt';
+      promptInput.dispatchEvent(new Event('input', { bubbles: true }));
+      widget.widget.querySelector('.inp-wrap').click();
+      promptLabel.click();
+      promptInput.dispatchEvent(new PointerEvent('pointerdown', { button: 2, bubbles: true }));
+      await Promise.resolve();
+      expect(sendAdobe.called).to.be.false;
+      expect(logAnalytics.called).to.be.false;
+
+      ['mouse', 'touch'].forEach((pointerType) => {
+        promptInput.dispatchEvent(new PointerEvent('pointerdown', { button: 0, pointerType, bubbles: true }));
+        promptInput.click();
+      });
+      await Promise.resolve();
+      expect(sendAdobe.callCount).to.equal(2);
+      expect(logAnalytics.callCount).to.equal(2);
+
+      promptLabel.click();
+      await Promise.resolve();
+      expect(sendAdobe.callCount).to.equal(2);
+      expect(logAnalytics.callCount).to.equal(2);
+      sendAdobe.getCalls().forEach((call) => {
+        expect(call.args).to.deep.equal(['Enter Prompt|UnityWidget']);
+      });
+      logAnalytics.getCalls().forEach((call) => {
+        expect(call.args).to.deep.equal(['Enter Prompt|UnityWidget', { action: 'enter-prompt' }]);
+      });
+    });
+  });
+
+  it('does not send Shuffle click analytics when the button is disabled', async () => {
+    await createWidget({ prompts: [] });
+    await binder.initAnalytics();
+    const sendAdobe = sandbox.stub(binder, 'sendAdobeAnalytics');
+    const logAnalytics = sandbox.spy(binder, 'logAnalytics');
+
+    expect(widget.musicShuffle.disabled).to.be.true;
+    widget.musicShuffle.click();
+    await Promise.resolve();
+
+    expect(sendAdobe.called).to.be.false;
+    expect(logAnalytics.called).to.be.false;
+  });
+
   it('uses the configured cap for suggestions, native input, counters and validation', async () => {
     await createWidget({ max: 12, prompts: ['', 'x'.repeat(12), 'y'.repeat(13)] });
     expect(widget.musicPrompts).to.deep.equal(['x'.repeat(12)]);

@@ -779,6 +779,15 @@ export default class UnityWidget {
       inpField.placeholder = this.resolveVerbPlaceholder(this.workflowCfg.placeholder, this.selectedVerbType);
     });
     inpField.addEventListener('click', () => this.resetAllSoundVariations?.(dropdown));
+    inpField.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      this.widgetWrap.dispatchEvent(new CustomEvent('firefly-analytics', {
+        detail: {
+          adobeEventName: 'Enter Prompt|UnityWidget',
+          splunkData: { action: 'enter-prompt' },
+        },
+      }));
+    });
     inpField.addEventListener('input', () => this.resetAllSoundVariations?.(dropdown));
     const modelDropdown = this.modelDropdown();
     const genBtn = this.createActBtn(this.el.querySelector('.icon-generate')?.closest('li'), 'gen-btn');
@@ -878,7 +887,15 @@ export default class UnityWidget {
       if (this.musicShuffle.disabled) {
         window.lana?.log('Music Shuffle is authored without any valid music prompt suggestions.', this.lanaOptions);
       }
-      this.musicShuffle.addEventListener('click', () => this.shuffleMusicPrompt());
+      this.musicShuffle.addEventListener('click', () => {
+        this.shuffleMusicPrompt();
+        this.widgetWrap.dispatchEvent(new CustomEvent('firefly-analytics', {
+          detail: {
+            adobeEventName: 'Click on Shuffle Button|UnityWidget',
+            splunkData: { action: 'shuffle' },
+          },
+        }));
+      });
       this.musicShuffle.addEventListener('touchstart', () => {}, { passive: true });
       actionContainer.append(this.musicShuffle);
       this.musicAnnouncement = createTag('span', {
