@@ -957,27 +957,27 @@ function wireVoiceRowPeekTracking(widgetInstance, row) {
   refresh();
 }
 
+export function createVoiceHeading(sectionHeading) {
+  return createTag(
+    'h2',
+    { class: 'unity-slf-copy-label unity-paf-voice-heading' },
+    sectionHeading,
+  );
+}
+
 function createVoiceStrip(allVoices, visibleVoices, sectionHeading, footerLink, widgetInstance, opts = {}) {
   const { exploreHtml = '' } = opts;
   if (!allVoices.length) return { section: null, tiles: [] };
   if (!visibleVoices.length) {
     const sectionEmpty = createTag('div', { class: 'unity-paf-voice-section' });
-    const headingEmpty = createTag(
-      'p',
-      { class: 'unity-slf-copy-label unity-paf-voice-heading' },
-      sectionHeading,
-    );
+    const headingEmpty = createVoiceHeading(sectionHeading);
     const rowEmpty = createTag('div', { class: 'unity-paf-voice-row', role: 'list', 'aria-label': 'Voice samples' });
     sectionEmpty.append(headingEmpty, rowEmpty);
     appendVoiceExploreSubfoot(sectionEmpty, exploreHtml, footerLink);
     return { section: sectionEmpty, tiles: [] };
   }
   const section = createTag('div', { class: 'unity-paf-voice-section' });
-  const heading = createTag(
-    'p',
-    { class: 'unity-slf-copy-label unity-paf-voice-heading' },
-    sectionHeading,
-  );
+  const heading = createVoiceHeading(sectionHeading);
   const row = createTag('div', { class: 'unity-paf-voice-row', role: 'list', 'aria-label': 'Voice samples' });
   const tiles = visibleVoices.map((v, i) => buildVoiceTile(v, i, row, widgetInstance));
   section.append(heading, row);
