@@ -10,22 +10,6 @@ function isFireflyRedesign() {
     || document.querySelector('.theme-firefly-redesign'));
 }
 
-function getTextRect(el) {
-  const textEl = el.querySelector(':scope > .model-name') || el;
-  const textNode = [...textEl.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-  if (!textNode) return textEl.getBoundingClientRect();
-  const range = document.createRange();
-  range.selectNodeContents(textNode);
-  return range.getBoundingClientRect();
-}
-
-function setVerbSelectedOrigin(panel, btnEl, targetEl) {
-  const btnTextRect = getTextRect(btnEl);
-  const targetTextRect = getTextRect(targetEl);
-  panel.style.setProperty('--verb-selected-dx', `${btnTextRect.left - targetTextRect.left}px`);
-  panel.style.setProperty('--verb-selected-dy', `${btnTextRect.top - targetTextRect.top}px`);
-}
-
 function setComboboxTriggerAriaLabel(triggerBtn, labelText, valueText) {
   const label = (labelText || '').trim();
   const value = (valueText || '').trim();
@@ -221,10 +205,9 @@ export default class UnityWidget {
       panel.style.setProperty('--verb-origin-y', `${btnRect.top - panelRect.top}px`);
       panel.style.setProperty('--verb-origin-w', `${btnRect.width}px`);
       panel.style.setProperty('--verb-origin-h', `${btnRect.height}px`);
-      const selectedLink = panel.querySelector('.verb-item.selected .verb-link');
-      if (selectedLink) {
-        setVerbSelectedOrigin(panel, selectedElement, selectedLink);
-      }
+      const computedRadius = parseFloat(getComputedStyle(selectedElement).borderRadius) || 0;
+      const originRadius = Math.min(computedRadius, btnRect.width / 2, btnRect.height / 2);
+      panel.style.setProperty('--verb-origin-radius', `${originRadius}px`);
     }
     menuContainer.classList.toggle('show-menu');
     if (selectedElement.hasAttribute('aria-expanded')) {
@@ -286,9 +269,6 @@ export default class UnityWidget {
         if (useDialogButton) listLink.removeAttribute('aria-current');
         else listLink.setAttribute('aria-selected', 'false');
       });
-      if (this.isFireflyRedesign) {
-        setVerbSelectedOrigin(verbList, selectedElement, link);
-      }
       const menuContainer = selectedElement.parentElement;
       const fromToggle = !modelList && this.verbToggleSelecting;
       if (!fromToggle) menuContainer.classList.toggle('show-menu');
@@ -589,7 +569,9 @@ export default class UnityWidget {
       icon: verb.nextElementSibling?.href,
     }));
     this.createDropdownItems(verbsData, verbList, selectedElement, menuIcon, inputPlaceHolder, false);
-    if (!this.isFireflyRedesign) this.verbToggle = this.createVerbToggle(verbsData, verbList, labelText);
+    if (!this.isFireflyRedesign && verbsData.length === 2) {
+      this.verbToggle = this.createVerbToggle(verbsData, verbList, labelText);
+    }
     return [selectedElement, panel];
   }
 
@@ -777,6 +759,15 @@ export default class UnityWidget {
       inpField.placeholder = this.resolveVerbPlaceholder(this.workflowCfg.placeholder, this.selectedVerbType);
     });
     inpField.addEventListener('click', () => this.resetAllSoundVariations?.(dropdown));
+    inpField.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      this.widgetWrap.dispatchEvent(new CustomEvent('firefly-analytics', {
+        detail: {
+          adobeEventName: 'Enter Prompt|UnityWidget',
+          splunkData: { action: 'enter-prompt' },
+        },
+      }));
+    });
     inpField.addEventListener('input', () => this.resetAllSoundVariations?.(dropdown));
     const modelDropdown = this.modelDropdown();
     const genBtn = this.createActBtn(this.el.querySelector('.icon-generate')?.closest('li'), 'gen-btn');
@@ -876,7 +867,15 @@ export default class UnityWidget {
       if (this.musicShuffle.disabled) {
         window.lana?.log('Music Shuffle is authored without any valid music prompt suggestions.', this.lanaOptions);
       }
-      this.musicShuffle.addEventListener('click', () => this.shuffleMusicPrompt());
+      this.musicShuffle.addEventListener('click', () => {
+        this.shuffleMusicPrompt();
+        this.widgetWrap.dispatchEvent(new CustomEvent('firefly-analytics', {
+          detail: {
+            adobeEventName: 'Click on Shuffle Button|UnityWidget',
+            splunkData: { action: 'shuffle' },
+          },
+        }));
+      });
       this.musicShuffle.addEventListener('touchstart', () => {}, { passive: true });
       actionContainer.append(this.musicShuffle);
       this.musicAnnouncement = createTag('span', {
