@@ -55,6 +55,18 @@ describe('Prompt bar presentation', () => {
     });
   });
 
+  [false, true].forEach((redesign) => {
+    it(`uses the expected suggestions dropdown radius (redesign: ${redesign})`, () => {
+      const autocomplete = host.querySelector('.autocomplete');
+      autocomplete.classList.toggle('pb-redesign', redesign);
+      const dropdown = document.createElement('div');
+      dropdown.className = 'prompt-dropdown-container drop';
+      autocomplete.append(dropdown);
+
+      expect(getComputedStyle(dropdown).borderRadius).to.equal(redesign ? '16px' : '24px');
+    });
+  });
+
   it('preserves the redesigned prompt bar label color', () => {
     host.querySelector('.autocomplete').classList.add('pb-redesign');
     const label = host.querySelector('.inp-field-label');
