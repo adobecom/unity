@@ -432,11 +432,12 @@ function setVoiceTilePlayerBuffering(tile, isBuffering) {
   }
 }
 
-function setVoiceTileCenterIcon(tile, iconSvg) {
+function setVoiceTilePlaybackUi(tile, isPlaying) {
   const p = voiceTileState.get(tile);
   if (!p?.center) return;
   setVoiceTilePlayerBuffering(tile, false);
-  p.center.innerHTML = iconSvg;
+  p.center.innerHTML = isPlaying ? PAF_PP_PAUSE_SVG : PAF_PP_PLAY_SVG;
+  p.actionLabel.textContent = isPlaying ? p.actionLabels.pause : p.actionLabels.play;
 }
 
 function primeVoiceAudioForPlayback(tile) {
@@ -497,6 +498,8 @@ export function parsePromptBarAudioAuthoring(root) {
   return {
     footerLink: findFooterLinkInRoot(root),
     sectionHeading: placeholderRowText(root, 'icon-placeholder-voice') || 'Choose a voice',
+    playVoiceLabel: placeholderRowText(root, 'icon-placeholder-play-voice') || 'Play voice',
+    pauseVoiceLabel: placeholderRowText(root, 'icon-placeholder-pause-voice') || 'Pause voice',
     currentPageSourceUrl: resolveCurrentPageVariationFileUrl(root),
     defaultPrompt: placeholderRowText(root, 'placeholder-prompt-default') || '',
     exploreHtml: placeholderRowHtmlAfterIcon(root, 'placeholder-explore'),
@@ -506,32 +509,34 @@ export function parsePromptBarAudioAuthoring(root) {
 
 function buildVoiceTile(voice, index, row, widgetInstance) {
   const { name, description, url, voiceId } = voice;
-  const tile = createTag('div', {
+  const actionLabels = widgetInstance.voiceActionLabels ?? { play: 'Play voice', pause: 'Pause voice' };
+  const item = createTag('div', { class: 'unity-paf-voice-item', role: 'listitem' });
+  const tile = createTag('button', {
+    type: 'button',
     class: `unity-paf-voice-tile${index === 0 ? ' selected' : ''}`,
-    role: 'listitem',
-    tabindex: '0',
     'data-voice-index': String(index),
     'data-voice-name': name,
   });
   if (voiceId) tile.setAttribute('data-voice-id', voiceId);
   if (index === 0) tile.setAttribute('aria-current', 'true');
 
-  const textCol = createTag('div', { class: 'unity-paf-voice-tile-text' });
+  const textCol = createTag('span', { class: 'unity-paf-voice-tile-text' });
   textCol.append(
     createTag('span', { class: 'unity-paf-voice-name' }, name),
     createTag('span', { class: 'unity-paf-voice-desc' }, description),
   );
+  const actionLabel = createTag('span', { class: 'unity-slf-sr-only unity-paf-voice-action' }, actionLabels.play);
 
-  const player = createTag('div', { class: 'unity-paf-voice-player' });
+  const player = createTag('span', { class: 'unity-paf-voice-player' });
   player.insertAdjacentHTML('beforeend', PAF_PROGRESS_SVG);
   const progressSvg = player.querySelector('.unity-paf-progress-svg');
   const ringFg = progressSvg?.querySelector('.unity-paf-ring-fg');
   if (!progressSvg || !ringFg) return tile;
   ringFg.style.strokeDasharray = String(RING_C);
   ringFg.style.strokeDashoffset = '0';
-  const center = createTag('div', { class: 'unity-paf-pp-center' });
+  const center = createTag('span', { class: 'unity-paf-pp-center' });
   center.innerHTML = PAF_PP_PLAY_SVG;
-  const bufferLayer = createTag('div', { class: 'unity-paf-voice-player-loading' });
+  const bufferLayer = createTag('span', { class: 'unity-paf-voice-player-loading' });
   bufferLayer.innerHTML = PAF_PLAYER_LOADING_SVG;
   const audioObj = new Audio();
   audioObj.preload = 'none';
@@ -542,21 +547,24 @@ function buildVoiceTile(voice, index, row, widgetInstance) {
     bufferLayer,
     progressSvg,
     center,
+    actionLabel,
+    actionLabels,
     playing: false,
     url,
     bufferingUi: false,
   });
   player.append(progressSvg, center);
-  tile.append(textCol, player);
-  row.append(tile);
+  tile.append(textCol, actionLabel, player);
+  item.append(tile);
+  row.append(item);
   const setRingProgress = (t) => {
     const a = audioObj;
     if (!Number.isFinite(a.duration) || a.duration <= 0) return;
     const p = t / a.duration;
     ringFg.style.strokeDashoffset = String(RING_C * (1 - p));
   };
-  const showPlayIcon = () => setVoiceTileCenterIcon(tile, PAF_PP_PLAY_SVG);
-  const showPauseIcon = () => setVoiceTileCenterIcon(tile, PAF_PP_PAUSE_SVG);
+  const showPlayIcon = () => setVoiceTilePlaybackUi(tile, false);
+  const showPauseIcon = () => setVoiceTilePlaybackUi(tile, true);
   let rafId = null;
   const tick = () => {
     if (audioObj.paused && !audioObj.ended) {
@@ -608,7 +616,7 @@ function buildVoiceTile(voice, index, row, widgetInstance) {
     stopRaf();
   });
   audioObj.addEventListener('error', () => {
-    setVoiceTileCenterIcon(tile, PAF_PP_PLAY_SVG);
+    setVoiceTilePlaybackUi(tile, false);
     dispatchAudioPlaybackFailed(widgetInstance.widgetWrap);
   });
   audioObj.addEventListener('waiting', () => {
@@ -656,7 +664,7 @@ function attachVoiceInteractivity(tiles, widgetInstance, inpField, voices) {
     try { p.audio.currentTime = 0; } catch { /* ignore */ }
     p.playing = false;
     p.ringFg.style.strokeDashoffset = '0';
-    setVoiceTileCenterIcon(tile, PAF_PP_PLAY_SVG);
+    setVoiceTilePlaybackUi(tile, false);
     delete tile.dataset.audioPlaying;
   }
 
@@ -679,7 +687,7 @@ function attachVoiceInteractivity(tiles, widgetInstance, inpField, voices) {
     }
     primeVoiceAudioForPlayback(tile);
     audio.play().catch((err) => {
-      setVoiceTileCenterIcon(tile, PAF_PP_PLAY_SVG);
+      setVoiceTilePlaybackUi(tile, false);
       if (err?.name === 'AbortError') return;
       dispatchAudioPlaybackFailed(wrap);
     });
@@ -693,7 +701,7 @@ function attachVoiceInteractivity(tiles, widgetInstance, inpField, voices) {
       const nextTile = tiles[idx];
       primeVoiceAudioForPlayback(nextTile);
       voiceTileState.get(nextTile).audio.play().catch((err) => {
-        setVoiceTileCenterIcon(nextTile, PAF_PP_PLAY_SVG);
+        setVoiceTilePlaybackUi(nextTile, false);
         if (err?.name === 'AbortError') return;
         dispatchAudioPlaybackFailed(wrap);
       });
@@ -949,27 +957,27 @@ function wireVoiceRowPeekTracking(widgetInstance, row) {
   refresh();
 }
 
+export function createVoiceHeading(sectionHeading) {
+  return createTag(
+    'h2',
+    { class: 'unity-slf-copy-label unity-paf-voice-heading' },
+    sectionHeading,
+  );
+}
+
 function createVoiceStrip(allVoices, visibleVoices, sectionHeading, footerLink, widgetInstance, opts = {}) {
   const { exploreHtml = '' } = opts;
   if (!allVoices.length) return { section: null, tiles: [] };
   if (!visibleVoices.length) {
     const sectionEmpty = createTag('div', { class: 'unity-paf-voice-section' });
-    const headingEmpty = createTag(
-      'p',
-      { class: 'unity-slf-copy-label unity-paf-voice-heading' },
-      sectionHeading,
-    );
+    const headingEmpty = createVoiceHeading(sectionHeading);
     const rowEmpty = createTag('div', { class: 'unity-paf-voice-row', role: 'list', 'aria-label': 'Voice samples' });
     sectionEmpty.append(headingEmpty, rowEmpty);
     appendVoiceExploreSubfoot(sectionEmpty, exploreHtml, footerLink);
     return { section: sectionEmpty, tiles: [] };
   }
   const section = createTag('div', { class: 'unity-paf-voice-section' });
-  const heading = createTag(
-    'p',
-    { class: 'unity-slf-copy-label unity-paf-voice-heading' },
-    sectionHeading,
-  );
+  const heading = createVoiceHeading(sectionHeading);
   const row = createTag('div', { class: 'unity-paf-voice-row', role: 'list', 'aria-label': 'Voice samples' });
   const tiles = visibleVoices.map((v, i) => buildVoiceTile(v, i, row, widgetInstance));
   section.append(heading, row);
@@ -1127,12 +1135,15 @@ export default class PromptBarAudioWidget extends UnityWidget {
     const {
       footerLink,
       sectionHeading,
+      playVoiceLabel,
+      pauseVoiceLabel,
       currentPageSourceUrl,
       defaultPrompt,
       exploreHtml,
       termsHtml,
     } = meta;
     this.defaultPromptFromAuthoring = (defaultPrompt ?? '').trim();
+    this.voiceActionLabels = { play: playVoiceLabel, pause: pauseVoiceLabel };
     let voices = [];
     if (currentPageSourceUrl) {
       try {
