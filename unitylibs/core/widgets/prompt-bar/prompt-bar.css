@@ -1252,10 +1252,6 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .act-wrap .gen-btn {
-    padding: 9px
-  }
-
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .act-wrap .gen-btn .btn-txt {
     display: none;
   }
