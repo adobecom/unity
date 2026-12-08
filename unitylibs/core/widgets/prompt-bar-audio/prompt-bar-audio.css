@@ -97,22 +97,33 @@
   scroll-padding-right: 16px;
 }
 
-.unity-prompt-bar-audio .unity-paf-voice-tile {
+.unity-prompt-bar-audio .unity-paf-voice-item {
   --unity-paf-voice-tile-width: 231px;
+
+  display: flex;
+  box-sizing: border-box;
+  width: var(--unity-paf-voice-tile-width);
+  min-width: var(--unity-paf-voice-tile-width);
+  max-width: var(--unity-paf-voice-tile-width);
+  flex: 0 0 var(--unity-paf-voice-tile-width);
+}
+
+.unity-prompt-bar-audio .unity-paf-voice-tile {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 5px;
   box-sizing: border-box;
-  width: var(--unity-paf-voice-tile-width);
-  min-width: var(--unity-paf-voice-tile-width);
-  max-width: var(--unity-paf-voice-tile-width);
-  flex: 0 0 var(--unity-paf-voice-tile-width);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
   padding: 14px;
   border-radius: 9.511px;
   border: 1.783px solid #323232;
   background: #1b1b1b;
+  font: inherit;
+  color: inherit;
   backdrop-filter: blur(29.72222328186035px);
   overflow: hidden;
   cursor: pointer;
@@ -181,6 +192,7 @@
 
 .unity-prompt-bar-audio .unity-paf-voice-player {
   position: relative;
+  display: block;
   width: 37.17px;
   height: 37.17px;
   flex: 0 0 37.17px;
@@ -853,7 +865,7 @@
     gap: 10px;
   }
 
-  .unity-prompt-bar-audio .unity-paf-voice-tile {
+  .unity-prompt-bar-audio .unity-paf-voice-item {
     --unity-paf-voice-tile-width: 201px;
   }
 }
@@ -883,9 +895,11 @@
 }
 
 @media screen and (max-width: 599px) {
-  .unity-prompt-bar-audio .unity-paf-voice-tile {
+  .unity-prompt-bar-audio .unity-paf-voice-item {
     --unity-paf-voice-tile-width: calc(100% - 50px);
+  }
 
+  .unity-prompt-bar-audio .unity-paf-voice-tile {
     align-items: center;
   }
 }

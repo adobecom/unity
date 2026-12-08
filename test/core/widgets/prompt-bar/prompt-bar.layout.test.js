@@ -55,6 +55,44 @@ describe('Prompt bar presentation', () => {
     });
   });
 
+  [false, true].forEach((redesign) => {
+    it(`uses the expected suggestions dropdown radius (redesign: ${redesign})`, () => {
+      const autocomplete = host.querySelector('.autocomplete');
+      autocomplete.classList.toggle('pb-redesign', redesign);
+      const dropdown = document.createElement('div');
+      dropdown.className = 'prompt-dropdown-container drop';
+      autocomplete.append(dropdown);
+
+      expect(getComputedStyle(dropdown).borderRadius).to.equal(redesign ? '16px' : '24px');
+    });
+  });
+
+  [320, 400].forEach((containerWidth) => {
+    it(`keeps Generate width consistent across viewports in a ${containerWidth}px prompt bar`, async () => {
+      const autocomplete = host.querySelector('.autocomplete');
+      autocomplete.style.width = `${containerWidth}px`;
+      autocomplete.querySelector('.inp-wrap').innerHTML = `
+        <div class="act-wrap">
+          <button class="unity-act-btn gen-btn">
+            <span class="btn-ico" style="width: 20px; height: 20px;"></span>
+            <span class="btn-txt">Generate</span>
+          </button>
+        </div>`;
+      const button = autocomplete.querySelector('.gen-btn');
+      let expectedWidth;
+
+      await [1280, 1024, 768].reduce(async (previous, width) => {
+        await previous;
+        await setViewport({ width, height: 900 });
+        const style = getComputedStyle(button);
+        expect(style.padding).to.equal('7px 12px');
+        const buttonWidth = button.getBoundingClientRect().width;
+        if (expectedWidth === undefined) expectedWidth = buttonWidth;
+        expect(buttonWidth).to.equal(expectedWidth);
+      }, Promise.resolve());
+    });
+  });
+
   it('preserves the redesigned prompt bar label color', () => {
     host.querySelector('.autocomplete').classList.add('pb-redesign');
     const label = host.querySelector('.inp-field-label');

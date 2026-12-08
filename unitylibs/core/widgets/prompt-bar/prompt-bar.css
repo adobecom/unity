@@ -687,6 +687,10 @@
   transition: opacity 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275),visibility 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+.unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .drop {
+  border-radius: 24px;
+}
+
 .unity-enabled .interactive-area .ex-unity-wrap.sticky .ex-unity-widget .drop.open-upward {
   bottom: 100%;
   margin-bottom: 10px;
@@ -1246,10 +1250,6 @@
 
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .drop .drop-item {
     -webkit-text-size-adjust: 100%;
-  }
-
-  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .act-wrap .gen-btn {
-    padding: 9px
   }
 
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .act-wrap .gen-btn .btn-txt {
@@ -2592,6 +2592,7 @@
 
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .act-wrap .gen-btn:hover:not(:disabled) {
     background: #274dea;
+    cursor: pointer;
   }
 }
 
