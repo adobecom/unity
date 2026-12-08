@@ -2596,6 +2596,7 @@
 
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .act-wrap .gen-btn:hover:not(:disabled) {
     background: #274dea;
+    cursor: pointer;
   }
 }
 

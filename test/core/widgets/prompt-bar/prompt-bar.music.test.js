@@ -842,6 +842,9 @@ describe('Music functionality in the existing prompt bar', () => {
           expect(widget.genBtn.matches(':hover')).to.be.true;
           const generateHover = window.matchMedia('(hover: hover)').matches ? 'rgb(39, 77, 234)' : 'rgb(64, 105, 253)';
           expect(getComputedStyle(widget.genBtn).backgroundColor).to.equal(generateHover);
+          if (window.matchMedia('(hover: hover)').matches) {
+            expect(getComputedStyle(widget.genBtn).cursor).to.equal('pointer');
+          }
           await sendMouse({ type: 'move', position: [0, 0] });
           expect(getComputedStyle(widget.genBtn).backgroundColor).to.equal('rgb(64, 105, 253)');
           expect(background()).to.equal('rgba(0, 0, 0, 0)');
