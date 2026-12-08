@@ -1252,10 +1252,6 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .act-wrap .gen-btn {
-    padding: 9px
-  }
-
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .act-wrap .gen-btn .btn-txt {
     display: none;
   }
@@ -2596,6 +2592,7 @@
 
   .unity-enabled .interactive-area .ex-unity-wrap .ex-unity-widget .autocomplete:not(.pb-redesign) .inp-wrap .act-wrap .gen-btn:hover:not(:disabled) {
     background: #274dea;
+    cursor: pointer;
   }
 }
 
