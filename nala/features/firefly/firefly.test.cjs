@@ -61,12 +61,9 @@ test.describe('Firefly test suite', () => {
 
     await test.step('step-2: Verify Firefly Video verb content/specs', async () => {
       await expect(fireflyPage.unityWrapper).toBeVisible();
-      await fireflyPage.imageVerbButton.click({ noWaitAfter: true });
-      await page.waitForTimeout(1000);
-      await fireflyPage.videoVerbLink.click({ noWaitAfter: true });
-      await page.waitForTimeout(1000);
+      await fireflyPage.selectVerb('image', 'video');
       await expect(fireflyPage.unityWrapper).toBeVisible();
-      await expect(fireflyPage.videoVerbButton).toBeVisible();
+      await expect(fireflyPage.selectedVerbControl('video')).toBeVisible();
       await expect(fireflyPage.promptInput).toBeVisible();
       await expect(fireflyPage.generateVideoButton).toBeVisible();
       const actualText = await fireflyPage.promptInput.getAttribute('placeholder');
@@ -103,9 +100,7 @@ test.describe('Firefly test suite', () => {
 
     await test.step('step-2: Verify Firefly Video Generation verb content/specs', async () => {
       await expect(fireflyPage.unityWrapper).toBeVisible();
-      await fireflyPage.imageVerbButton.click({ noWaitAfter: true });
-      await page.waitForTimeout(1000);
-      await fireflyPage.videoVerbLink.click();
+      await fireflyPage.selectVerb('image', 'video');
     });
 
     await test.step('step-3 Generate video', async () => {
@@ -136,7 +131,7 @@ test.describe('Firefly test suite', () => {
     });
     await test.step('step-2: Verify Firefly Image Generation verb content/specs', async () => {
       await expect(fireflyPage.unityWrapper).toBeVisible();
-      await expect(fireflyPage.imageVerbButton).toBeVisible();
+      await expect(fireflyPage.selectedVerbControl('image')).toBeVisible();
     });
     await test.step('step-3 Generate image', async () => {
       await fireflyPage.fillPromptForGeneration(data.inputPrompt);

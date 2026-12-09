@@ -12,6 +12,8 @@ export default class FireflyPage {
     this.vectorVerbLink = this.unityWrapper.locator('.verb-link[data-verb-type="vector"]');
     this.videoVerbLink = this.unityWrapper.locator('.verb-link[data-verb-type="video"]');
     this.generateVideoButton = this.unityWrapper.locator('.gen-btn[aria-label="Generate video"]');
+    // Pages with exactly two verbs show a toggle instead of the verb dropdown (at widths >= 350px)
+    this.verbToggle = this.unityWrapper.locator('.verb-toggle');
     this.promptInput = this.unityWrapper.locator('textarea#promptInput');
     this.promptDropdown = this.unityWrapper.locator('ul#prompt-dropdown');
     this.promptSuggestions = this.unityWrapper.locator('ul#prompt-dropdown li.drop-item').first();
@@ -19,6 +21,28 @@ export default class FireflyPage {
     this.tipDescription = this.unityWrapper.locator('span#tip-desc');
     this.legalLink = this.unityWrapper.locator('.legal-con a');
     // this.legalLink = this.unityWrapper.locator('.legal-con a.legal-text[href*="adobe-gen-ai-user-guidelines.html"]');
+  }
+
+  verbToggleButton(verb) {
+    return this.verbToggle.locator(`.verb-toggle-btn[data-verb-type="${verb}"]`);
+  }
+
+  selectedVerbControl(verb) {
+    return this.verbToggle.locator(`.verb-toggle-btn[data-verb-type="${verb}"][aria-checked="true"]`)
+      .or(this.unityWrapper.locator(`button.selected-verb[data-selected-verb="${verb}"]`))
+      .first();
+  }
+
+  async selectVerb(fromVerb, toVerb) {
+    if (await this.verbToggle.isVisible()) {
+      await this.verbToggleButton(toVerb).click({ noWaitAfter: true });
+    } else {
+      await this.unityWrapper.locator(`button.selected-verb[data-selected-verb="${fromVerb}"]`).click({ noWaitAfter: true });
+      const verbLink = this.unityWrapper.locator(`.verb-link[data-verb-type="${toVerb}"]`);
+      await verbLink.waitFor({ state: 'visible', timeout: 10000 });
+      await verbLink.click({ noWaitAfter: true });
+    }
+    await this.page.waitForTimeout(1000);
   }
 
   async fillPromptAndWaitForSuggestions(text) {
