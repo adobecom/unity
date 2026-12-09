@@ -91,7 +91,7 @@ class WfInitiator {
       `${baseWfPath}/action-binder.js`,
     ];
     const wfRes = workflowRes[workflowName] || [];
-    if (this.widgetName === 'prompt-bar-upload') {
+    if (this.widgetName === 'prompt-bar-upload' && this.el.querySelector('[class*="icon-model"]')) {
       const videoModelsRequest = fetch(`${getUnityPromptConfigsBaseUrl()}/unity/configs/prompt/model-picker-video.json`);
       videoModelsRequest.catch(() => {});
       this.workflowCfg.videoModelsRequest = videoModelsRequest;
