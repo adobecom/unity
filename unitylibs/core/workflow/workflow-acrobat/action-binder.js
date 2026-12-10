@@ -96,7 +96,7 @@ export default class ActionBinder {
     'resume-builder': ['single', 'allowed-filetypes-resume', 'page-limit-10', 'max-filesize-20-mb'],
     'gen-presentation-v2': ['single', 'allowed-filetypes-pdf-only', 'page-limit-600', 'max-filesize-100-mb'],
     'interactive-report': ['single', 'allowed-filetypes-pdf-only', 'page-limit-600', 'max-filesize-100-mb'],
-    stylize: ['single', 'allowed-filetypes-pdf-only', 'page-limit-15', 'max-filesize-100-mb'],
+    stylize: ['single', 'allowed-filetypes-pdf-only', 'page-limit-25', 'max-filesize-100-mb'],
   };
 
   static ERROR_MAP = {
