@@ -82,6 +82,13 @@
 
 .pu-error-toast .verb-errorBtn:hover { opacity: 1; }
 
+.pu-error-toast .verb-errorBtn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 4px;
+  opacity: 1;
+}
+
 .pu-error-toast .verb-errorBtn svg {
   width: 32px;
   height: 32px;

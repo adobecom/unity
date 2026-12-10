@@ -226,6 +226,7 @@ export default class PromptBarUploadWidget {
     this.selectedModelId = '';
     this.selectedAspectRatio = '';
     this.lanaOptions = { sampleRate: 1, tags: 'Unity-FF-PBU' };
+    this.hasModelOptions = false;
     this.showAspectRatio = false;
     this.showMore = false;
     this.actionContainerEl = null;
@@ -279,6 +280,7 @@ export default class PromptBarUploadWidget {
   }
 
   readFeatureFlags() {
+    this.hasModelOptions = !!this.el.querySelector('[class*="icon-model"]');
     this.showAspectRatio = !!this.el.querySelector('[class*="icon-show-aspect-ratio"]');
     this.showMore = !!this.el.querySelector('[class*="icon-show-more"]');
   }
@@ -619,10 +621,12 @@ export default class PromptBarUploadWidget {
   async initWidget() {
     this.readFeatureFlags();
 
-    try {
-      await this.loadModels();
-    } catch (e) {
-      window.lana?.log(`Message: Failed to load video models, Error: ${e}`, this.lanaOptions);
+    if (this.hasModelOptions) {
+      try {
+        await this.loadModels();
+      } catch (e) {
+        window.lana?.log(`Message: Failed to load video models, Error: ${e}`, this.lanaOptions);
+      }
     }
 
     const { leftSection, dropZoneRefs } = this.buildLeftSection();

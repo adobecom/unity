@@ -385,7 +385,7 @@ export default class ActionBinder {
     if (existing) return existing;
     const host = this.block || this.canvasArea;
     if (!host) return null;
-    const toast = createTag('div', { class: 'error verb-error pu-error-toast hide', role: 'alert', tabindex: '-1' });
+    const toast = createTag('div', { class: 'error verb-error pu-error-toast hide', role: 'alert' });
     const icon = createTag('div', { class: 'verb-errorIcon' });
     icon.innerHTML = ERROR_WARNING_ICON;
     const closeBtn = createTag('div', { class: 'verb-errorBtn', role: 'button', tabindex: '0', 'aria-label': 'Close error' });
@@ -430,7 +430,7 @@ export default class ActionBinder {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hide(); }
       });
     }
-    toast.focus();
+    (closeBtn || toast).focus();
   }
 
   isMixedFileTypes(files) {
